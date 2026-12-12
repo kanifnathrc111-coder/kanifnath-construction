@@ -73,14 +73,14 @@
       <div id="chart-months" class="min-h-[220px]"></div>
     </div>
     <div class="card p-4 sm:p-5">
-      <div class="card-title"><i data-icon="wallet" data-cls="w-4 h-4"></i>Labour paid out by type</div>
+      <div class="card-title"><i data-icon="wallet" data-cls="w-4 h-4"></i>Labour payments by type</div>
       <div id="chart-breakdown" class="min-h-[220px]"></div>
     </div>
   </section>
 
   <!-- Sites -->
   <section class="card p-4 sm:p-5">
-    <div class="card-title"><i data-icon="building" data-cls="w-4 h-4"></i>Project / site summary</div>
+    <div class="card-title"><i data-icon="building" data-cls="w-4 h-4"></i>Site-wise income, expenses &amp; profit</div>
     <div id="sites"></div>
   </section>
 
@@ -219,12 +219,12 @@ function renderBreakdown(r) {
 }
 function renderSites(r) {
   if (!r.siteRows.length) { $("sites").innerHTML = empty("No projects / sites found. Sites appear here when invoices or labour records have a site name.", "building"); return; }
-  $("sites").innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Project / site</th><th>Client(s)</th><th class="text-right">Invoiced</th><th class="text-right">Received</th><th class="text-right">Pending</th><th class="text-right">Labour earned</th><th class="text-right">Paid out</th><th class="text-right">Est. profit</th><th class="text-right">Labour</th></tr></thead><tbody>
+  $("sites").innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Project / site</th><th>Client(s)</th><th class="text-right">Total invoiced</th><th class="text-right">Income received</th><th class="text-right">Income pending</th><th class="text-right">Labour earned</th><th class="text-right">Labour paid</th><th class="text-right">Current estimated profit</th><th class="text-right">Labour count</th></tr></thead><tbody>
     ${r.siteRows.map((s) => `<tr><td class="font-semibold">${esc(s.name)}</td><td class="text-muted max-w-[180px] truncate">${esc(s.clients.slice(0, 2).join(", ") || "-")}</td>
     <td class="text-right num">${money(s.invoiced, false)}</td><td class="text-right num text-emerald-700">${money(s.received, false)}</td><td class="text-right num text-amber-700">${money(s.pending, false)}</td>
     <td class="text-right num">${money(s.labourEarned, false)}</td><td class="text-right num">${money(s.paidOut, false)}</td><td class="text-right num font-bold ${s.profit < 0 ? "text-red-600" : ""}">${money(s.profit, false)}</td>
     <td class="text-right">${s.activeLabours}/${s.labours}</td></tr>`).join("")}</tbody></table></div>
-    <p class="mt-2 text-[11px] text-muted">Sites are grouped by the site name typed on invoices and labour records (case and extra spaces ignored). Profit = invoiced - labour paid out.</p>`;
+    <p class="mt-2 text-[11px] text-muted">Sites are grouped by the site name recorded on invoices and labour records (case and extra spaces ignored). The current estimated profit is based on invoiced amount minus labour paid out only. Material, transport and other site expenses are not included yet; the full site-wise profit calculation will be completed after checking the finance and data modules.</p>`;
 }
 function renderAlerts(r) {
   const od = r.kpi.overdue.slice(0, 5);
