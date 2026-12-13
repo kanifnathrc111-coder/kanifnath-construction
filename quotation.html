@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quotation - Kanifnath Construction ERP</title>
+<meta name="theme-color" content="#7a0c0c">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="modulepreload" href="common.js"><link rel="modulepreload" href="firebase.js">
+<link rel="icon" href="icon-1922.png">
+<link rel="apple-touch-icon" href="icon-1922.png">
+<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="print.css?v=7">
+</head>
+<body>
+<main id="page-content" class="hidden px-3 sm:px-6 py-4 sm:py-6 max-w-6xl mx-auto w-full space-y-4">
+
+  <div id="load-state" class="hidden card p-6 text-center text-sm"></div>
+
+  <div id="editor" class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0"><span id="mode-badge" class="badge badge-blue whitespace-nowrap shrink-0">New quotation</span><span id="mode-note" class="text-xs text-muted truncate"></span></div>
+      <a id="new-link" href="quotation.html" class="hidden btn btn-outline btn-sm"><i data-icon="plus" data-cls="w-4 h-4"></i>New quotation</a>
+    </div>
+
+    <div class="card p-2 sm:p-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Quotation actions">
+      <button type="button" id="btn-add" class="btn btn-primary btn-sm"><i data-icon="plus" data-cls="w-4 h-4"></i>Add item</button>
+      <button type="button" id="btn-lwh" class="btn btn-outline btn-sm" aria-pressed="true"><i data-icon="ruler" data-cls="w-4 h-4"></i>L/W/H</button>
+      <button type="button" id="btn-amt" class="btn btn-outline btn-sm" aria-pressed="true"><i data-icon="rupee" data-cls="w-4 h-4"></i>Amount</button>
+      <button type="button" id="btn-gst" class="btn btn-outline btn-sm" aria-pressed="true">GST 18%</button>
+      <div class="flex-1"></div>
+      <button type="button" id="btn-print" class="btn btn-outline btn-sm"><i data-icon="print" data-cls="w-4 h-4"></i><span class="hidden sm:inline">Print / PDF</span><span class="sm:hidden">Print</span></button>
+      <button type="button" id="btn-delete" class="hidden btn btn-danger-soft btn-sm"><i data-icon="trash" data-cls="w-4 h-4"></i><span class="hidden sm:inline">Delete</span></button>
+      <button type="button" id="btn-save" class="btn btn-primary btn-sm"><i data-icon="save" data-cls="w-4 h-4"></i><span id="save-label">Save quotation</span></button>
+    </div>
+
+    <section class="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <img data-logo src="icon-1922.png" alt="Kanifnath Construction logo" class="w-16 h-16 rounded-xl border border-line object-cover bg-white">
+        <div class="min-w-0"><div class="text-lg font-extrabold text-brand tracking-wide">KANIFNATH CONSTRUCTION</div>
+          <div class="text-xs text-muted font-semibold">Labour Supplier &amp; Developers</div>
+          <label class="sr-only" for="docTitle">Document title</label>
+          <input id="docTitle" value="QUOTATION" maxlength="40" class="mt-1 w-40 rounded-lg bg-red-100 text-red-800 text-[11px] font-bold tracking-wide px-3 py-1.5 min-h-[36px] border-0 focus:ring-2 focus:ring-brand/40" title="Document title (editable, shown on the printout)"></div>
+      </div>
+      <div class="text-xs text-muted leading-relaxed sm:text-right">Kalewadi, Tal. Daund, Dist. Pune - 413801<br>Mob: 9763739384 / 9325503934<br><strong class="text-ink">GSTIN: 27DHBPC7233L1ZB</strong></div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="card p-4 sm:p-5">
+        <div class="card-title"><i data-icon="users" data-cls="w-4 h-4"></i>Client &amp; project</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="label" for="qClient">Client *</label><input id="qClient" class="input" placeholder="Client name" autocomplete="off" aria-describedby="qClientErr"><div id="qClientErr" class="field-error hidden">Client name is required.</div></div>
+          <div><label class="label" for="qSite">Site</label><input id="qSite" class="input" placeholder="Project / site location" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="card p-4 sm:p-5">
+        <div class="card-title"><i data-icon="file" data-cls="w-4 h-4"></i>Quotation details</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="label" for="qno">Quote no.</label><input id="qno" class="input font-semibold" readonly></div>
+          <div><label class="label" for="qdate">Date</label><input id="qdate" type="date" class="input"></div>
+          <div><label class="label" for="qValidity">Validity</label><input id="qValidity" class="input" value="7 Days"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card p-4 sm:p-5">
+      <div class="card-title"><i data-icon="invoice" data-cls="w-4 h-4"></i>Quotation items</div>
+      <div id="items-head" class="hidden pb-2 text-[10px] font-bold uppercase tracking-wide text-muted" aria-hidden="true"></div>
+      <datalist id="construction-units"><option value="Cum"><option value="Cubic Meter"><option value="Cft"><option value="Brass"><option value="Sq.ft"><option value="Sq.m"><option value="Rft"><option value="Meter"><option value="Kg"><option value="MT"><option value="Nos"><option value="Bags"><option value="Trip"><option value="Day"><option value="L.S."></datalist>
+      <p class="text-xs text-muted mb-2">Each work item has its own unit. Area: L × H (or L × W); volume: L × W × H; Brass: cubic feet ÷ 100 (enter dimensions in feet). You can also type quantity manually.</p><div id="items" class="space-y-3 xl:space-y-2"></div>
+      <button type="button" id="btn-add2" class="btn btn-outline w-full mt-3"><i data-icon="plus" data-cls="w-4 h-4"></i>Add another item</button>
+    </section>
+
+    <section id="summaryBox" class="card p-4 sm:p-5 sm:max-w-md sm:ml-auto w-full">
+      <div class="card-title"><i data-icon="rupee" data-cls="w-4 h-4"></i>Summary</div>
+      <dl class="space-y-2 text-sm">
+        <div class="flex justify-between"><dt>Total qty</dt><dd class="num font-semibold" id="sumQty">0</dd></div>
+        <div class="flex justify-between"><dt>Sub total</dt><dd class="num font-semibold">&#8377; <span id="subTotal">0.00</span></dd></div>
+        <div id="gstSection" class="flex justify-between"><dt>GST 18%</dt><dd class="num font-semibold">&#8377; <span id="gstAmt">0.00</span></dd></div>
+        <div class="flex justify-between items-center pt-3 border-t border-line text-base font-extrabold text-brand"><dt>Grand total</dt><dd class="num text-xl">&#8377; <span id="finalTotal">0.00</span></dd></div>
+      </dl>
+    </section>
+
+    <section class="card p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div><label class="card-title" for="scopeText"><i data-icon="building" data-cls="w-4 h-4"></i>Scope of work</label>
+        <textarea id="scopeText" class="input" rows="5">Supply and installation of gabion boxes including tying, placement and filling with stone material as per site requirements.</textarea></div>
+      <div><label class="card-title" for="specsText"><i data-icon="ruler" data-cls="w-4 h-4"></i>Technical specifications</label>
+        <textarea id="specsText" class="input" rows="5">GI Hexagonal Double Twisted Mesh
+Wire Diameter: 4.00 mm Zinc Coated
+Mesh Opening: 100 x 120 mm
+Stone Size: 100 mm - 200 mm
+Binding Wire: 2.20 mm</textarea></div>
+      <div><label class="card-title" for="termsText"><i data-icon="file" data-cls="w-4 h-4"></i>Terms &amp; conditions</label>
+        <textarea id="termsText" class="input" rows="5">Quotation validity: 7 days
+GST extra as applicable
+Transportation extra if required
+Work completion depends on site conditions</textarea></div>
+      <div><label class="card-title" for="paymentText"><i data-icon="wallet" data-cls="w-4 h-4"></i>Payment terms</label>
+        <textarea id="paymentText" class="input" rows="5">20% advance before starting work
+50% after material delivery
+Balance after completion</textarea></div>
+    </section>
+
+    <section class="card p-4 sm:p-5 grid sm:grid-cols-2 gap-4 text-xs text-muted">
+      <div>Thank you for giving us the opportunity to quote for your project. We look forward to serving you.</div>
+      <div class="sm:text-right"><strong class="text-ink">For Kanifnath Construction</strong><br><br>Authorized Signatory</div>
+    </section>
+  </div>
+</main>
+
+<div id="print-quotation-doc"></div>
+
+<script type="module">
+import { quotationTotals, toPaise } from "./finance.js";
+import { requireAuth, mountShell, esc, fmtDate, todayISO, toast, errMsg, confirmDialog, hydrateIcons, icon } from "./common.js";
+import { db, doc, getDoc, collection, addDoc, updateDoc, deleteDoc, getNextCounterValue } from "./firebase.js";
+
+await requireAuth();
+mountShell({ active: "quotation", title: "Quotation" });
+hydrateIcons();
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let editingId = params.get("id") || null, original = null;
+let dirty = false, saving = false, lwhOn = true, amtOn = true, gstOn = true;
+
+/* ---------- Rows ---------- */
+function layoutHead() {
+  const h = $("items-head");
+  h.dataset.layout = lwhOn ? "lwh" : "plain"; h.dataset.amt = amtOn ? "1" : "0";
+  h.innerHTML = `<span>Sr</span><span>Work description</span>${lwhOn ? '<span class="text-right">L</span><span class="text-right">W</span><span class="text-right">H</span>' : ""}<span class="text-right">Qty</span><span>Unit</span><span class="text-right">Rate</span>${amtOn ? '<span class="text-right">Amount</span>' : ""}<span></span>`;
+}
+/* Mobile / tablet: 3-column card (Tailwind utilities below, unchanged). >=1280px: shared grid from input.css, driven by data-col / data-layout / data-amt. */
+function rowHtml(it = {}) {
+  const v = (x, d = "") => esc(x === undefined || x === null ? d : x);
+  const qty = v(it.qty, "");
+  return `<div data-row data-layout="${lwhOn ? "lwh" : "plain"}" data-amt="${amtOn ? "1" : "0"}" class="rounded-xl border border-line bg-subtle/50 xl:bg-transparent xl:border-0 p-3 xl:py-0 grid grid-cols-3 gap-2 items-start animate-fade-up">
+    <div data-col="sr" class="order-0 col-span-2 text-sm font-bold text-muted" data-sr></div>
+    <div data-col="delete" class="order-0 justify-self-end"><button type="button" data-del class="btn btn-danger-soft btn-sm btn-icon" aria-label="Remove item">${icon("trash", "w-4 h-4")}</button></div>
+    <div data-col="description" class="order-1 col-span-3"><label class="label xl:hidden">Work description</label><textarea rows="2" class="input desc" placeholder="Work description..." aria-label="Work description">${esc(v(it.description ?? it.desc))}</textarea></div>
+    ${["l", "w", "h"].map((k) => `<div data-lwh data-col="${k}" class="order-2 ${lwhOn ? "" : "hidden"}"><label class="label xl:hidden">${k.toUpperCase()}</label><input type="number" min="0" step="any" inputmode="decimal" class="input ${k} xl:text-right" aria-label="${k.toUpperCase()}" value="${it[k] === 0 ? "" : v(it[k])}"></div>`).join("")}
+    <div data-col="qty" class="order-3"><label class="label xl:hidden">Qty</label><input type="number" min="0" step="any" inputmode="decimal" class="input qty xl:text-right" aria-label="Quantity" value="${qty}"></div>
+    <div data-col="unit" class="order-3"><label class="label xl:hidden">Unit</label><input class="input unit" list="construction-units" aria-label="Unit" title="Unit" value="${esc(v(it.unit, "Cum"))}"></div>
+    <div data-col="rate" class="order-3"><label class="label xl:hidden">Rate</label><input type="number" min="0" step="any" inputmode="decimal" class="input rate xl:text-right" aria-label="Rate" value="${v(it.rate, "")}"></div>
+    <div data-col="amount" class="order-3 col-span-3 ${amtOn ? "" : "hidden"} flex items-center justify-between"><span class="label xl:hidden !mb-0">Amount</span><span class="amt num font-bold">0.00</span></div>
+  </div>`;
+}
+function addRow(it) {
+  $("items").insertAdjacentHTML("beforeend", rowHtml(it));
+  const row = $("items").lastElementChild; const q = row.querySelector(".qty");
+  // a saved qty that differs from L*W*H was typed manually - keep it manual
+  const l = +it?.l || 0, w = +it?.w || 0, h = +it?.h || 0;
+  const expected = quantityFromDimensions(l,w,h,it?.unit||"Cum");
+  if (it && it.qty != null && !(expected>0 && Math.abs(it.qty-expected)<0.001)) q.dataset.manual = "true";
+  hydrateIcons(row); update();
+}
+function rebuildRows() { const items = collectItems(true); $("items").innerHTML = ""; items.forEach(addRow); layoutHead(); }
+
+/* ---------- Calculations (unchanged: GST fixed at 18%) ---------- */
+function quantityFromDimensions(l, w, h, unit) {
+  const u=String(unit||"Cum").trim().toLowerCase();
+  if (["sq.ft","sqft","sq ft","sq feet","sq.m","sqm","sq m"].includes(u)) return l * (h || w);
+  if (["rft","running ft","running feet","meter","metre","m"].includes(u)) return l;
+  if (u === "brass") return (l*w*h)/100; // dimensions in feet; 1 brass = 100 cubic feet
+  if (["cft","cubic feet","cu.ft","cu ft"].includes(u)) return l*w*h;
+  if (["cum","cubic meter","cubic metre","m3","cu.m","cu m"].includes(u)) return l*w*h;
+  // Count-based/custom units require a manually entered quantity.
+  if (["nos","no","number","bags","trip","day","l.s."].includes(u)) return 0;
+  return 0;
+}
+function update() {
+  let sub = 0; const qtyByUnit = new Map();
+  [...$("items").children].forEach((r, i) => {
+    r.querySelector("[data-sr]").textContent = i + 1;
+    const l = parseFloat(r.querySelector(".l").value) || 0, w = parseFloat(r.querySelector(".w").value) || 0, h = parseFloat(r.querySelector(".h").value) || 0;
+    const qi = r.querySelector(".qty");
+    const unitInput=r.querySelector(".unit"); const unitValue=unitInput?.value||"Cum";
+    const calculatedQty=quantityFromDimensions(l,w,h,unitValue);
+    if (!qi.dataset.manual && calculatedQty>0) qi.value = calculatedQty.toFixed(3);
+    const q = parseFloat(qi.value) || 0, rate = parseFloat(r.querySelector(".rate").value) || 0, amt = toPaise(q * rate) / 100;
+    const unit = (r.querySelector(".unit")?.value || "Unit").trim() || "Unit";
+    qtyByUnit.set(unit, (qtyByUnit.get(unit) || 0) + q);
+    r.querySelector(".amt").textContent = amt.toFixed(2); sub += toPaise(amt);
+  });
+  const qt = quotationTotals(sub / 100, gstOn); sub = qt.subtotal; const gst = qt.gstAmount;
+  $("sumQty").textContent = [...qtyByUnit.entries()].map(([u,q]) => `${q.toFixed(3)} ${u}`).join(" · ") || "0"; $("subTotal").textContent = sub.toFixed(2); $("gstAmt").textContent = gst.toFixed(2); $("finalTotal").textContent = qt.total.toFixed(2);
+}
+function collectItems(raw = false) {
+  return [...$("items").children].map((r) => ({
+    description: r.querySelector(".desc").value || "", l: parseFloat(r.querySelector(".l").value) || 0, w: parseFloat(r.querySelector(".w").value) || 0, h: parseFloat(r.querySelector(".h").value) || 0,
+    qty: raw ? r.querySelector(".qty").value : (parseFloat(r.querySelector(".qty").value) || 0), unit: r.querySelector(".unit").value || "",
+    rate: raw ? r.querySelector(".rate").value : (parseFloat(r.querySelector(".rate").value) || 0), amount: parseFloat(r.querySelector(".amt").textContent) || 0,
+  }));
+}
+
+/* ---------- Events ---------- */
+$("items").addEventListener("input", (e) => {
+  const row = e.target.closest("[data-row]");
+  if (!row) return;
+  dirty = true;
+  if (e.target.classList.contains("qty")) {
+    e.target.dataset.manual = "true";
+  } else if (e.target.matches(".l,.w,.h,.unit")) {
+    // A changed measurement or unit invalidates any manually overridden quantity.
+    const qty = row.querySelector(".qty");
+    if (qty) delete qty.dataset.manual;
+  }
+  update();
+});
+$("items").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; b.closest("[data-row]").remove(); dirty = true; if (!$("items").children.length) addRow(); update(); });
+["qClient", "qSite", "qdate", "qValidity", "docTitle", "scopeText", "specsText", "termsText", "paymentText"].forEach((id) => $(id).addEventListener("input", () => { dirty = true; if (id === "qClient") setInvalid(false); }));
+$("btn-add").addEventListener("click", () => { addRow(); dirty = true; $("items").lastElementChild.querySelector(".desc").focus(); });
+$("btn-add2").addEventListener("click", () => $("btn-add").click());
+$("btn-lwh").addEventListener("click", () => { lwhOn = !lwhOn; $("btn-lwh").setAttribute("aria-pressed", String(lwhOn)); rebuildRows(); });
+$("btn-amt").addEventListener("click", () => { amtOn = !amtOn; dirty = true; $("btn-amt").setAttribute("aria-pressed", String(amtOn)); $("summaryBox").classList.toggle("hidden", !amtOn); $("btn-gst").disabled = !amtOn; rebuildRows(); });
+$("btn-gst").addEventListener("click", () => { gstOn = !gstOn; dirty = true; $("btn-gst").setAttribute("aria-pressed", String(gstOn)); $("gstSection").classList.toggle("hidden", !gstOn); update(); });
+/* Returns an error message, or "" when the items are fine to save. */
+function validateItems() {
+  const rows = [...$("items").children]; let hasContent = false;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    for (const [label, sel] of [["L", ".l"], ["W", ".w"], ["H", ".h"], ["Quantity", ".qty"], ["Rate", ".rate"]]) {
+      const el = r.querySelector(sel);
+      if (parseFloat(el.value) < 0) { el.focus(); return `Item ${i + 1}: ${label} cannot be negative.`; }
+    }
+    if (r.querySelector(".desc").value.trim() || (parseFloat(r.querySelector(".qty").value) || 0) > 0) hasContent = true;
+  }
+  return hasContent ? "" : "Add at least one item with a description or quantity.";
+}
+function setInvalid(on) { $("qClient").classList.toggle("input-invalid", on); $("qClientErr").classList.toggle("hidden", !on); }
+window.addEventListener("beforeunload", (e) => { if (dirty && !saving) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- Mode / load ---------- */
+function setMode() {
+  const edit = !!editingId;
+  $("mode-badge").textContent = edit ? "Editing " + (original ? original.number : "") : "New quotation";
+  $("mode-badge").className = "badge whitespace-nowrap shrink-0 " + (edit ? "badge-amber" : "badge-blue");
+  $("mode-note").textContent = edit ? "Changes update this saved quotation; the number stays the same." : "Quotation number is assigned when you save.";
+  $("save-label").textContent = edit ? "Save changes" : "Save quotation";
+  $("btn-delete").classList.toggle("hidden", !edit); $("new-link").classList.toggle("hidden", !edit);
+}
+function fill(d) {
+  $("qno").value = d.number || ""; $("qdate").value = d.date || todayISO(); $("qClient").value = d.client || ""; $("qSite").value = d.site || ""; $("qValidity").value = d.validity || "";
+  if (d.docTitle) $("docTitle").value = d.docTitle;
+  ["scope", "specs", "terms", "payment"].forEach((k) => { if (d[k] != null) $(k + "Text").value = d[k]; });   // older quotations did not store these; keep defaults for them
+  gstOn = d.gstIncluded !== false; amtOn = d.showAmounts !== false;
+  $("btn-gst").setAttribute("aria-pressed", String(gstOn)); $("gstSection").classList.toggle("hidden", !gstOn);
+  $("btn-amt").setAttribute("aria-pressed", String(amtOn)); $("summaryBox").classList.toggle("hidden", !amtOn); $("btn-gst").disabled = !amtOn;
+  $("items").innerHTML = ""; layoutHead(); (Array.isArray(d.items) && d.items.length ? d.items : [{}]).forEach(addRow); update();
+}
+async function init() {
+  layoutHead();
+  if (!editingId) {
+    $("qdate").value = todayISO(); addRow(); setMode();
+    try { const snap = await getDoc(doc(db, "counters", "quotation")); const cur = snap.exists() ? (Number(snap.data().value) || 0) : 0; $("qno").value = "KC/" + String(cur + 1).padStart(3, "0"); } catch (e) { $("qno").value = "KC/---"; }
+    return;
+  }
+  $("editor").classList.add("hidden"); $("load-state").classList.remove("hidden");
+  $("load-state").innerHTML = `<div class="skeleton h-6 w-1/2 mx-auto mb-3"></div><div class="skeleton h-32"></div>`;
+  try {
+    const snap = await getDoc(doc(db, "documents", editingId));
+    if (!snap.exists() || snap.data().type !== "Quotation") throw Object.assign(new Error("This quotation could not be found. It may have been deleted."), { notFound: true });
+    original = { ...snap.data(), id: snap.id }; setMode(); $("load-state").classList.add("hidden"); $("editor").classList.remove("hidden"); fill(original);
+    if (params.get("print") === "1") setTimeout(printQuotation, 300);
+  } catch (err) {
+    $("load-state").innerHTML = `<div class="py-6 flex flex-col items-center gap-3">${icon("alert", "w-8 h-8 text-red-600")}<p class="font-semibold">${esc(err.notFound ? err.message : "Could not load quotation: " + errMsg(err))}</p><div class="flex gap-2"><a class="btn btn-primary btn-sm" href="history.html">Back to history</a><a class="btn btn-outline btn-sm" href="quotation.html">New quotation</a></div></div>`;
+  }
+}
+
+/* ---------- Save / delete ---------- */
+function payload() {
+  return {
+    date: $("qdate").value || todayISO(), client: $("qClient").value.trim(), site: $("qSite").value.trim(), validity: $("qValidity").value.trim(), items: collectItems(),
+    subTotal: parseFloat($("subTotal").textContent) || 0, gstAmount: parseFloat($("gstAmt").textContent) || 0, amount: parseFloat($("finalTotal").textContent) || 0,
+    // additive fields (older records simply do not have them)
+    docTitle: $("docTitle").value.trim() || "QUOTATION", scope: $("scopeText").value, specs: $("specsText").value, terms: $("termsText").value, payment: $("paymentText").value,
+    gstIncluded: gstOn, showAmounts: amtOn,
+  };
+}
+async function save() {
+  if (saving) return;
+  if (!$("qClient").value.trim()) { setInvalid(true); $("qClient").focus(); toast("Enter the client name.", "error"); return; }
+  const itemErr = validateItems(); if (itemErr) { toast(itemErr, "error", 5000); return; }
+  saving = true; const btn = $("btn-save"); btn.disabled = true; $("save-label").textContent = "Saving...";
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "documents", editingId), { ...payload(), updatedAt: new Date().toISOString() });
+      original = { ...original, ...payload() }; toast("Quotation updated.", "success");
+    } else {
+      const n = await getNextCounterValue("quotation"); const no = "KC/" + String(n).padStart(3, "0");
+      const ref = await addDoc(collection(db, "documents"), { type: "Quotation", number: no, ...payload(), createdAt: new Date().toISOString() });
+      editingId = ref.id; original = { id: ref.id, number: no, ...payload() }; $("qno").value = no;
+      history.replaceState(null, "", "?id=" + encodeURIComponent(ref.id));
+      toast("Quotation " + no + " saved.", "success");
+    }
+    dirty = false; setMode();
+  } catch (err) { toast("Could not save quotation: " + errMsg(err), "error", 6000); }
+  finally { saving = false; btn.disabled = false; $("save-label").textContent = editingId ? "Save changes" : "Save quotation"; }
+}
+$("btn-save").addEventListener("click", save);
+$("btn-delete").addEventListener("click", async () => {
+  if (!editingId) return;
+  const ok = await confirmDialog({ title: "Delete quotation?", message: `Delete ${original ? original.number : "this quotation"} permanently? This cannot be undone.`, confirmText: "Delete", danger: true });
+  if (!ok) return;
+  try { await deleteDoc(doc(db, "documents", editingId)); dirty = false; toast("Quotation deleted.", "success"); setTimeout(() => { location.href = "history.html"; }, 600); }
+  catch (err) { toast("Delete failed: " + errMsg(err), "error"); }
+});
+
+/* ---------- Print ---------- */
+const multi = (t) => esc(t).replace(/\n/g, "<br>");
+function buildPrint() {
+  const items = collectItems();
+  const rows = items.map((it, i) => `<tr><td>${i + 1}</td><td class="desc">${esc(it.description)}${(it.l || it.w || it.h) ? `<br><span style="color:#94a3b8;font-size:7.5pt;">L:${it.l} &times; W:${it.w} &times; H:${it.h}</span>` : ""}</td><td class="num">${it.qty}</td><td>${esc(it.unit)}</td><td class="num">${it.rate.toFixed(2)}</td>${amtOn ? `<td class="num">${it.amount.toFixed(2)}</td>` : ""}</tr>`).join("") || `<tr><td colspan="${amtOn ? 6 : 5}" style="text-align:center;color:#94a3b8;">No items added</td></tr>`;
+  $("print-quotation-doc").innerHTML = `
+    <div class="print-doc-watermark">KANIFNATH CONSTRUCTION</div>
+    <div class="print-doc-header"><div class="print-doc-brand"><img id="print-quotation-logo" data-logo class="print-doc-logo" src="icon-1922.png" alt="">
+      <div><div class="print-doc-company-name">Kanifnath Construction</div><div class="print-doc-company-tag">Labour Supplier &amp; Developers</div></div></div>
+      <div class="print-doc-contact">Kalewadi, Tal. Daund, Dist. Pune - 413801<br>Mob: 9763739384 / 9325503934<br><strong>GSTIN: 27DHBPC7233L1ZB</strong></div></div>
+    <div class="print-doc-title-bar"><span class="doc-name">${esc($("docTitle").value || "Quotation")}</span></div>
+    <div class="print-doc-meta-grid">
+      <div class="print-doc-meta-box"><div class="box-label">Quoted To</div><div class="meta-line"><strong>${esc($("qClient").value || "-")}</strong></div><div class="meta-line">${esc($("qSite").value)}</div></div>
+      <div class="print-doc-meta-box"><div class="box-label">Quotation Details</div><div class="meta-line">Quote No: <strong>${esc($("qno").value)}</strong></div><div class="meta-line">Date: <strong>${esc(fmtDate($("qdate").value))}</strong></div><div class="meta-line">Validity: <strong>${esc($("qValidity").value)}</strong></div></div></div>
+    <table class="print-doc-table"><thead><tr><th style="width:28px;">Sr</th><th class="text-left">Description</th><th>Qty</th><th>Unit</th><th>Rate</th>${amtOn ? "<th>Amount</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>
+    ${amtOn ? `<div class="print-doc-summary-wrap"><div class="print-doc-summary">
+      <div class="row"><span>Total Qty</span><span>${esc($("sumQty").textContent)}</span></div>
+      <div class="row"><span>Sub Total</span><span>&#8377; ${esc($("subTotal").textContent)}</span></div>
+      ${gstOn ? `<div class="row"><span>GST 18%</span><span>&#8377; ${esc($("gstAmt").textContent)}</span></div>` : ""}
+      <div class="row grand"><span>Grand Total</span><span>&#8377; ${esc($("finalTotal").textContent)}</span></div></div></div>` : ""}
+    <div class="print-doc-section"><div class="section-title">Technical Specifications</div>${multi($("specsText").value)}</div>
+    <div class="print-doc-section"><div class="section-title">Scope of Work</div>${multi($("scopeText").value)}</div>
+    <div class="print-doc-payment"><div class="pay-box"><strong>Terms &amp; Conditions</strong><br>${multi($("termsText").value)}</div><div class="pay-box"><strong>Payment Terms</strong><br>${multi($("paymentText").value)}</div></div>
+    <div class="print-doc-signature-row"><div class="thanks">Thank you for giving us the opportunity to quote for your project. We look forward to serving you.</div>
+      <div class="sign-block">For Kanifnath Construction<div class="sign-line"></div>Authorized Signatory</div></div>
+    <div class="print-doc-footer">Generated by Kanifnath Construction Quotation System</div>`;
+}
+function printQuotation() {
+  buildPrint(); const logo = $("print-quotation-logo");
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+  if (logo && !logo.complete) { let done = false; const fin = () => { if (!done) { done = true; go(); } }; logo.addEventListener("load", fin, { once: true }); logo.addEventListener("error", () => setTimeout(fin, 50), { once: true }); setTimeout(fin, 1500); } else go();
+}
+$("btn-print").addEventListener("click", printQuotation);
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in - Kanifnath Construction ERP</title>
+<meta name="theme-color" content="#7a0c0c">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="modulepreload" href="firebase.js">
+<link rel="icon" href="icon-1922.png">
+<link rel="apple-touch-icon" href="icon-1922.png">
+<link rel="stylesheet" href="app.css?v=7">
+</head>
+<body data-no-loader class="min-h-screen bg-gradient-to-br from-brand-dark via-brand to-[#3a0505] flex flex-col items-center justify-center p-4">
+
+<main class="w-full max-w-sm animate-fade-up">
+
+  <!-- Step 1: Firebase email / password -->
+  <section id="authCard" class="card p-6 sm:p-8 shadow-lift" aria-labelledby="authTitle">
+    <div class="text-center mb-6">
+      <img data-logo src="icon-1922.png" alt="Kanifnath Construction logo" class="w-16 h-16 mx-auto rounded-2xl border border-line object-cover bg-white">
+      <h1 id="authTitle" class="mt-4 text-lg font-extrabold tracking-wide text-brand">KANIFNATH CONSTRUCTION</h1>
+      <p class="text-xs font-semibold text-muted tracking-widest">ERP CONTROL PANEL</p>
+      <p id="authSubtitle" class="mt-3 text-sm text-muted">Sign in to continue</p>
+    </div>
+    <form id="authForm" novalidate class="space-y-4">
+      <div id="authError" role="alert" class="hidden rounded-xl border border-red-300 bg-red-50 text-red-700 text-sm px-3 py-2"></div>
+      <div><label class="label" for="authEmail">Email</label>
+        <input id="authEmail" type="email" class="input" autocomplete="username" inputmode="email" placeholder="you@example.com"></div>
+      <div><label class="label" for="authPassword">Password</label>
+        <input id="authPassword" type="password" class="input" autocomplete="current-password" placeholder="Password"></div>
+      <button id="authSubmitBtn" type="submit" class="btn btn-primary w-full">Sign In</button>
+    </form>
+    <button id="authSwitchLink" type="button" class="hidden mt-4 w-full text-center text-sm font-semibold text-brand hover:underline min-h-[44px]">New here? Create an account</button>
+  </section>
+
+  <!-- Step 2: PIN screen-lock (convenience only - see note in script) -->
+  <section id="pinCard" class="card p-6 sm:p-8 shadow-lift hidden" aria-labelledby="pinTitle">
+    <div class="text-center mb-4">
+      <img data-logo src="icon-1922.png" alt="Kanifnath Construction logo" class="w-14 h-14 mx-auto rounded-2xl border border-line object-cover bg-white">
+      <h1 id="pinTitle" class="mt-3 text-base font-extrabold text-brand">Enter PIN</h1>
+      <p class="text-xs text-muted">Enter your 4-digit PIN to open the dashboard</p>
+    </div>
+    <div id="pinDisplay" class="text-center text-3xl tracking-[.6em] font-mono py-3 mb-2 rounded-xl bg-subtle border border-line" aria-live="polite" aria-label="PIN entered">----</div>
+    <div id="errorMsg" role="alert" class="hidden text-center text-sm text-red-600 mb-2">Invalid PIN</div>
+    <div class="grid grid-cols-3 gap-2" id="pinPad"></div>
+  </section>
+
+  <div class="mt-5 flex items-center justify-center gap-4 text-xs text-white/80">
+    <span>&copy; <span id="year"></span> Kanifnath Construction</span>
+    <button id="voiceBtn" type="button" class="inline-flex items-center gap-1 rounded-lg px-2 min-h-[44px] hover:bg-white/10" aria-pressed="true" aria-label="Toggle voice prompts"></button>
+  </div>
+</main>
+
+<script type="module">
+import { auth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "./firebase.js";
+import { icon, hydrateIcons, fixLogos } from "./common.js";
+
+const $ = (id) => document.getElementById(id);
+$("year").textContent = new Date().getFullYear();
+
+/* ---------- Email / password ---------- */
+let authMode = "signin";
+/* The public "Create an account" switch is hidden by default: this is a single-owner ERP and open sign-up is a data risk.
+   The owner can still create a login by opening login.html?signup=1 (best: also disable sign-up in Firebase Console once all users exist). */
+if (new URLSearchParams(location.search).has("signup")) $("authSwitchLink").classList.remove("hidden");
+function friendly(err) {
+  const c = (err && err.code) || "";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return "Invalid email or password.";
+  if (/too-many-requests/.test(c)) return "Too many attempts. Please wait a few minutes and try again.";
+  if (/network/.test(c)) return "Network problem - check your connection.";
+  if (/email-already-in-use/.test(c)) return "An account with this email already exists.";
+  if (/weak-password/.test(c)) return "Password should be at least 6 characters.";
+  if (/operation-not-allowed/.test(c)) return "Account creation is disabled for this project.";
+  return (err && err.message) || "Authentication failed.";
+}
+function showError(msg) { const e = $("authError"); e.textContent = msg; e.classList.toggle("hidden", !msg); }
+$("authSwitchLink").addEventListener("click", () => {
+  authMode = authMode === "signin" ? "signup" : "signin"; showError("");
+  const up = authMode === "signup";
+  $("authSubtitle").textContent = up ? "Create your account" : "Sign in to continue";
+  $("authSubmitBtn").textContent = up ? "Create Account" : "Sign In";
+  $("authSwitchLink").textContent = up ? "Already have an account? Sign in" : "New here? Create an account";
+  $("authPassword").autocomplete = up ? "new-password" : "current-password";
+});
+$("authForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); showError("");
+  const email = $("authEmail").value.trim(), password = $("authPassword").value;
+  if (!email || !password) { showError("Please enter email and password."); return; }
+  const btn = $("authSubmitBtn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Please wait...";
+  try {
+    if (authMode === "signup") await createUserWithEmailAndPassword(auth, email, password);
+    else await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) { showError(friendly(err)); btn.disabled = false; btn.textContent = label; }
+});
+onAuthStateChanged(auth, (user) => {
+  $("authCard").classList.toggle("hidden", !!user);
+  $("pinCard").classList.toggle("hidden", !user);
+  if (user) announceUnlock();
+});
+
+/* ---------- Voice prompts (existing feature, now with an off switch) ---------- */
+let voiceOn = true;
+try { voiceOn = localStorage.getItem("kcVoice") !== "off"; } catch (e) {}
+function paintVoice() {
+  const b = $("voiceBtn"); b.setAttribute("aria-pressed", String(voiceOn));
+  b.innerHTML = icon(voiceOn ? "volume" : "mute", "w-4 h-4") + "<span>Voice " + (voiceOn ? "on" : "off") + "</span>";
+}
+$("voiceBtn").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("kcVoice", voiceOn ? "on" : "off"); } catch (e) {} if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); paintVoice(); });
+paintVoice();
+function speak(text) {
+  if (!voiceOn || !("speechSynthesis" in window)) return;
+  const m = new SpeechSynthesisUtterance(text); m.rate = 0.9; m.pitch = 1.1; speechSynthesis.speak(m);
+}
+let announced = false;
+function announceUnlock() { if (announced) return; announced = true; speak("Welcome to Kanifnath Construction. Please enter the PIN to continue."); }
+
+/* ---------- PIN screen-lock ----------
+ * SECURITY NOTE: this 4-digit PIN is a convenience screen-lock only. It runs in
+ * client-side JS (visible via view-source) and does not gate index.html or any
+ * Firestore data - Firebase Authentication above is what protects the data.
+ * Do not treat this PIN as an access-control layer. */
+const correctPin = "7841";
+let entered = "", attempts = 0, locked = false;
+const pad = $("pinPad");
+["1","2","3","4","5","6","7","8","9","C","0","OK"].forEach((k) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.k = k;
+  b.className = "btn btn-outline min-h-[56px] text-lg font-bold";
+  b.setAttribute("aria-label", k === "C" ? "Clear" : k === "OK" ? "Submit PIN" : "Digit " + k);
+  b.innerHTML = k === "OK" ? icon("check", "w-6 h-6") : k;
+  pad.appendChild(b);
+});
+pad.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; if (k === "C") clearPin(); else if (k === "OK") submitPin(); else addPin(k); });
+document.addEventListener("keydown", (e) => {
+  if ($("pinCard").classList.contains("hidden")) return;
+  if (/^[0-9]$/.test(e.key)) addPin(e.key); else if (e.key === "Backspace") { entered = entered.slice(0, -1); paint(); } else if (e.key === "Enter") submitPin(); else if (e.key === "Escape") clearPin();
+});
+function paint() { $("pinDisplay").textContent = entered.replace(/./g, "\u2022").padEnd(4, "-"); }
+function addPin(n) { if (locked || entered.length >= 4) return; entered += n; paint(); if (entered.length === 4) setTimeout(submitPin, 120); }
+function clearPin() { entered = ""; paint(); }
+function submitPin() {
+  if (locked || entered.length < 4) return;
+  const err = $("errorMsg");
+  if (entered === correctPin) {
+    speak("Thank you. Access granted.");
+    try { localStorage.setItem("kcLogin", "true"); } catch (e) {}
+    setTimeout(() => { location.href = "index.html"; }, voiceOn ? 1200 : 150);
+    return;
+  }
+  attempts++; err.textContent = "Invalid PIN"; err.classList.remove("hidden"); speak("Invalid password"); clearPin();
+  setTimeout(() => { if (!locked) err.classList.add("hidden"); }, 2000);
+  if (attempts >= 3) {
+    locked = true; speak("System locked for thirty seconds");
+    err.textContent = "Too many attempts. Try after 30 seconds"; err.classList.remove("hidden");
+    setTimeout(() => { locked = false; attempts = 0; err.textContent = "Invalid PIN"; err.classList.add("hidden"); }, 30000);
+  }
+}
+hydrateIcons(); fixLogos(); $("authEmail").focus();
+</script>
+</body>
+</html>
